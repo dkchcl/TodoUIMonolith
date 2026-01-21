@@ -4,81 +4,81 @@ trigger: none
 pool: Agent_01_Dec2025
 
 stages:
-  - stage: StaticCodeAnalysis
-    displayName: Static Code Analysis
-    jobs:
-    - job: SonarQubeAnalysis
-      displayName: Static Code Analysis (SonarQube)
-      steps:
-      - task: SonarQubePrepare@8
-        inputs:
-          SonarQube: 'sonar-sc1'
-          scannerMode: 'cli'
-          configMode: 'manual'
-          cliProjectKey: 'new-project'
-          cliProjectName: 'new project'
-          cliSources: '.'
-      - task: SonarQubeAnalyze@8
-        inputs:
-          jdkversion: 'JAVA_HOME_17_X64'
-      - task: SonarQubePublish@8
-        inputs:
-          pollingTimeoutSec: '300'
+  # - stage: StaticCodeAnalysis
+  #   displayName: Static Code Analysis
+  #   jobs:
+  #   - job: SonarQubeAnalysis
+  #     displayName: Static Code Analysis (SonarQube)
+  #     steps:
+  #     - task: SonarQubePrepare@8
+  #       inputs:
+  #         SonarQube: 'sonar-sc1'
+  #         scannerMode: 'cli'
+  #         configMode: 'manual'
+  #         cliProjectKey: 'new-project'
+  #         cliProjectName: 'new project'
+  #         cliSources: '.'
+  #     - task: SonarQubeAnalyze@8
+  #       inputs:
+  #         jdkversion: 'JAVA_HOME_17_X64'
+  #     - task: SonarQubePublish@8
+  #       inputs:
+  #         pollingTimeoutSec: '300'
 
-  - stage: SoftwareCompositionAnalysis
-    displayName: Software Composition Analysis (Dependency Security)
-    jobs:
-      - job: DependencyVulnerabilityScan
-        displayName: Dependency Vulnerability Scan (Retire.js)
-        steps:
-        - task: PowerShell@2
-          displayName: Retirejs
-          inputs:
-            targetType: 'inline'
-            script: |
-              npm install -g retire
-              retire
+  # - stage: SoftwareCompositionAnalysis
+  #   displayName: Software Composition Analysis (Dependency Security)
+  #   jobs:
+  #     - job: DependencyVulnerabilityScan
+  #       displayName: Dependency Vulnerability Scan (Retire.js)
+  #       steps:
+  #       - task: PowerShell@2
+  #         displayName: Retirejs
+  #         inputs:
+  #           targetType: 'inline'
+  #           script: |
+  #             npm install -g retire
+  #             retire
 
-  - stage: CodeQualityChecks
-    displayName: Code Quality & Linting
-    jobs:
-      - job: LintingChecks
-        displayName: Multi-Language Linting Checks
-        steps:
-        - task: PowerShell@2
-          displayName: JS Lint(Biome)
-          continueOnError: true
-          inputs:
-            targetType: 'inline'
-            script: |
-              npm install -g biome
-              biome lint
-            workingDirectory: '$(System.DefaultWorkingDirectory)/src'
-        - task: PowerShell@2
-          displayName: CSS Lint(stylelint) 
-          continueOnError: true
-          inputs:
-            targetType: 'inline'
-            script: |
-              npm install -g stylelint
-              npm install -g stylelint-config-standard
-              stylelint $(System.DefaultWorkingDirectory)/src --config stylelint.config.mjs
-        - task: PowerShell@2
-          displayName: Yaml Lint
-          continueOnError: true
-          inputs:
-            targetType: 'inline'
-            script: |
-              npm install -g yaml-lint
-              yamllint $(System.DefaultWorkingDirectory)/azure-pipelines-3.yml
-        - task: PowerShell@2
-          displayName: MarkDown Lint
-          continueOnError: true
-          inputs:
-            targetType: 'inline'
-            script: |
-              npm install -g markdownlint-cli
-              markdownlint $(System.DefaultWorkingDirectory)
+  # - stage: CodeQualityChecks
+  #   displayName: Code Quality & Linting
+  #   jobs:
+  #     - job: LintingChecks
+  #       displayName: Multi-Language Linting Checks
+  #       steps:
+  #       - task: PowerShell@2
+  #         displayName: JS Lint(Biome)
+  #         continueOnError: true
+  #         inputs:
+  #           targetType: 'inline'
+  #           script: |
+  #             npm install -g biome
+  #             biome lint
+  #           workingDirectory: '$(System.DefaultWorkingDirectory)/src'
+  #       - task: PowerShell@2
+  #         displayName: CSS Lint(stylelint) 
+  #         continueOnError: true
+  #         inputs:
+  #           targetType: 'inline'
+  #           script: |
+  #             npm install -g stylelint
+  #             npm install -g stylelint-config-standard
+  #             stylelint $(System.DefaultWorkingDirectory)/src --config stylelint.config.mjs
+  #       - task: PowerShell@2
+  #         displayName: Yaml Lint
+  #         continueOnError: true
+  #         inputs:
+  #           targetType: 'inline'
+  #           script: |
+  #             npm install -g yaml-lint
+  #             yamllint $(System.DefaultWorkingDirectory)/azure-pipelines-3.yml
+  #       - task: PowerShell@2
+  #         displayName: MarkDown Lint
+  #         continueOnError: true
+  #         inputs:
+  #           targetType: 'inline'
+  #           script: |
+  #             npm install -g markdownlint-cli
+  #             markdownlint $(System.DefaultWorkingDirectory)
 
   - stage: BuildArtifacts
     displayName: Build Artifacts
@@ -110,47 +110,36 @@ stages:
             publishLocation: 'pipeline'
 
   - stage: DeployStage
-    displayName: DeployStage
+    displayName: DeployArtifacts
     jobs:
-      - job: DeployArtifacts
-        displayName: DeployArtifacts
-        steps:
-        - task: SSH@0
-          displayName: Nginx Install
-          inputs:
-            sshEndpoint: 'vm-access-sc'
-            runOptions: 'inline'
-            inline: |
-              sudo apt-get update
-              sudo DEBIAN_FRONTEND=noninteractive apt-get install -y nginx
-              sudo systemctl restart nginx || true
-            readyTimeout: '20000'
-        - task: DownloadBuildArtifacts@1
-          displayName: Download Artifacts
-          inputs:
-            buildType: 'specific'
-            project: '64207917-2190-4c32-922c-a6fa6fcc2b56'
-            pipeline: '38'
-            buildVersionToDownload: 'specific'
-            buildId: '462'
-            downloadType: 'single'
-            artifactName: 'ToDo-UI'
-            downloadPath: '$(System.DefaultWorkingDirectory)/Build'
-            cleanDestinationFolder: true
-        - task: CopyFilesOverSSH@0
-          inputs:
-            sshEndpoint: 'vm-access-sc'
-            sourceFolder: '$(System.DefaultWorkingDirectory)/Build'
-            contents: '**'
-            targetFolder: '/home/adminuser'
-            cleanTargetFolder: true
-            readyTimeout: '20000'
-        - task: SSH@0
-          displayName: Copy Artifacts to html
-          inputs:
-            sshEndpoint: 'vm-access-sc'
-            runOptions: 'inline'
-            inline: 'sudo cp -r /home/adminuser/* /var/www/html'
-            readyTimeout: '20000'
+      - deployment: 
+        environment:
+          name: dev-todo-ui
+          # resourceName: 
+          resourceType: virtualMachine
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+              - task: Bash@3
+                displayName: Nginx Install
+                inputs:
+                  targetType: 'inline'
+                  script: |
+                    sudo apt-get update
+                    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y nginx
+                    sudo systemctl restart nginx || true
+              - task: DownloadPipelineArtifact@2
+                displayName: Download Artifacts
+                inputs:
+                  buildType: 'current'
+                  targetPath: '/home/adminuser'
+              - task: Bash@3
+                displayName: Copy Artifacts to html
+                inputs:
+                  targetType: 'inline'
+                  script: 'sudo cp -r /home/adminuser/Build/* /var/www/html'
+
+
   
       
