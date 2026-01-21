@@ -1,5 +1,6 @@
+name: ToDo UI Deployment
 trigger: none 
-pool: Default
+pool: Agent_01_Dec2025
 
 steps: 
 - task: PowerShell@2
